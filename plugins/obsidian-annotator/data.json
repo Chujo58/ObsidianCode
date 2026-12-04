@@ -1,0 +1,56 @@
+{
+  "nativeSettingsVersion": 1,
+  "associations": {
+    "Papers/Curtin_2025_Morphology_of_35_Repeating_Fast_Radio_Burst_Sources.pdf": "Sources/Curtin et al. 2025.md",
+    "\u0000annotator-collection:[\"Papers/Curtin_2025_Morphology_of_35_Repeating_Fast_Radio_Burst_Sources.pdf\",\"Sources/Curtin et al. 2025.md\"]": "Sources/Curtin et al. 2025.md",
+    "Papers/Mas-Ribas_2026_A_iτi_DM_Relation_for_Fast_Radio_Burst.pdf": "Sources/Mas-Ribas et al. 2026.md",
+    "\u0000annotator-collection:[\"Papers/Mas-Ribas_2026_A_iτi_DM_Relation_for_Fast_Radio_Burst.pdf\",\"Sources/Mas-Ribas et al. 2026.md\"]": "Sources/Mas-Ribas et al. 2026.md"
+  },
+  "reader": {
+    "brightness": 100,
+    "contrast": 100,
+    "sepia": 0,
+    "readingMode": "scroll",
+    "fontSize": 100,
+    "theme": "dark",
+    "bookFont": "publisher",
+    "lineSpacing": 0,
+    "measure": "normal",
+    "justify": false,
+    "darkFigures": true
+  },
+  "positions": {},
+  "nativeProgress": {},
+  "localVaultTargets": {},
+  "remoteSources": {},
+  "approvedSources": [],
+  "remoteHistory": {},
+  "nativeDrafts": [],
+  "annotationMarkdownSettings": {
+    "includePrefix": true,
+    "includePostfix": true,
+    "highlightHighlightedText": true
+  },
+  "customDefaultPath": "Annotations/",
+  "autoOpen": false,
+  "nativeInks": {
+    "last": "blue",
+    "labels": {}
+  },
+  "nativeSummary": {
+    "style": "callout",
+    "links": true,
+    "template": ""
+  },
+  "nativeDisplay": {
+    "compact": true,
+    "alwaysActions": false,
+    "composer": "page",
+    "sidebarOnOpen": true,
+    "linkTemplate": "",
+    "noteHeading": "## Annotations",
+    "progressProperty": false,
+    "noteTemplate": "",
+    "tabletDocked": false
+  }
+}

@@ -1,0 +1,31 @@
+ /* 1. Adjust regular text weight (Default is usually 400) */
+body, 
+.cm-content, 
+.view-content {
+  font-weight: 200; /* Try 350 or 375 for a lighter look, or 450 for slightly bolder */
+}
+
+/* 2. Adjust bold font weight to sit closer to your regular text */
+body {
+  --bold-weight: 600; /* Adjust this value (e.g., 550 or 600) to taste */
+}
+
+strong, 
+b,
+.cm-strong {
+  font-weight: 600 !important;
+}
+
+/* 3. Style PDF copy-selection links [[]] to match regular internal links */
+.internal-link, 
+.cm-hmd-internal-link,
+a.internal-link {
+  color: var(--text-accent);
+  text-decoration: none;
+}
+
+.internal-link:hover,
+a.internal-link:hover {
+  color: var(--text-accent-hover);
+  text-decoration: underline;
+}

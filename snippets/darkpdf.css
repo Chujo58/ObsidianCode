@@ -1,0 +1,12 @@
+/* Faster version: No color shifting, just basic inversion */
+.theme-dark div[data-type="pdf"] .pdfViewer .page {
+    filter: invert(90%) !important;
+    will-change: filter; /* Tells the computer to optimize for this */
+}
+
+/* Simplifies the background color */
+.theme-dark div[data-type="pdf"] .pdf-container {
+    background-color: #1a1a1a !important;
+}
+
+

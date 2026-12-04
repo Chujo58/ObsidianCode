@@ -1,0 +1,13 @@
+{
+  "serverUrl": "http://localhost:8010",
+  "urlMode": "custom",
+  "showRibbonIcon": false,
+  "glassBg": false,
+  "shouldAutoCheck": true,
+  "autoCheckDelay": 3000,
+  "pickyMode": false,
+  "staticLanguage": "auto",
+  "motherTongue": "fr-FR",
+  "apiKeyStorage": "secret",
+  "englishVeriety": "en-CA"
+}
