@@ -21,6 +21,17 @@ Usage:
     python md_to_pandoc.py /path/to/Draft.md --tex               # also run pandoc -> Draft.tex
     python md_to_pandoc.py /path/to/Draft.md --tex --body-only   # .tex without the preamble
     python md_to_pandoc.py /path/to/Draft.md --tex --cite-engine biblatex
+    python md_to_pandoc.py /path/to/Draft.md --tex --common-sty
+
+Add extra LaTeX packages to the draft's YAML front matter:
+
+    ---
+    header-includes:
+      - |
+        \\usepackage{siunitx}
+      - |
+        \\usepackage{physics}
+    ---
 
 Output (in --out-dir, default: next to the draft):
     <Draft>.pandoc.md   the converted draft (with `bibliography:` set in its
@@ -44,6 +55,7 @@ Details:
 """
 
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -167,6 +179,68 @@ def set_bibliography(frontmatter: str, bib_name: str) -> str:
     return f"{head}\n{line}\n---\n" + tail.lstrip("-")
 
 
+def add_header_include(frontmatter: str, include: str) -> str:
+    """Append a LaTeX snippet to the YAML header-includes list."""
+    lines = frontmatter.splitlines(keepends=True)
+    if not lines:
+        lines = ["---\n", "---\n"]
+
+    closing = next(
+        (
+            i
+            for i in range(1, len(lines))
+            if re.fullmatch(r"---[ \t]*(?:\r?\n)?", lines[i])
+        ),
+        len(lines) - 1,
+    )
+    key_index = next(
+        (
+            i
+            for i in range(1, closing)
+            if re.match(r"^header-includes:[ \t]*(?:#.*)?(?:\r?\n)?$", lines[i])
+        ),
+        None,
+    )
+
+    if key_index is None:
+        lines[closing:closing] = [
+            "header-includes:\n",
+            "  - |\n",
+            f"    {include}\n",
+        ]
+        return "".join(lines)
+
+    section_end = next(
+        (
+            i
+            for i in range(key_index + 1, closing)
+            if lines[i].strip()
+            and not lines[i].lstrip().startswith("#")
+            and not lines[i][0].isspace()
+        ),
+        closing,
+    )
+    key_line = lines[key_index]
+    if re.match(r"^header-includes:[ \t]*[^#\s]", key_line):
+        raise ValueError(
+            "header-includes must be a YAML list to combine it with --common-sty"
+        )
+
+    item_indent = next(
+        (
+            re.match(r"^( *)-[ \t]", lines[i]).group(1)
+            for i in range(key_index + 1, section_end)
+            if re.match(r"^( *)-[ \t]", lines[i])
+        ),
+        "  ",
+    )
+    lines[section_end:section_end] = [
+        f"{item_indent}- |\n",
+        f"{item_indent}  {include}\n",
+    ]
+    return "".join(lines)
+
+
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
@@ -206,7 +280,24 @@ def main():
         default="natbib",
         help="With --tex: LaTeX citation package to target (default: natbib)",
     )
+    parser.add_argument(
+        "--common-sty",
+        nargs="?",
+        const=Path(__file__).with_name("common.sty"),
+        type=Path,
+        default=None,
+        metavar="PATH",
+        help="With --tex: load common.sty (default path: next to this script); "
+        "or specify a different .sty file",
+    )
     args = parser.parse_args()
+
+    if args.common_sty and not args.tex:
+        parser.error("--common-sty requires --tex")
+    if args.common_sty and args.body_only:
+        parser.error("--common-sty cannot be used with --body-only")
+    if args.common_sty and not args.common_sty.is_file():
+        parser.error(f"stylesheet not found: {args.common_sty}")
 
     if not args.draft.is_file():
         print(f"Error: {args.draft} is not a file", file=sys.stderr)
@@ -220,6 +311,39 @@ def main():
         sys.exit(1)
     out_dir = args.out_dir or args.draft.parent
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    common_sty_target = None
+    common_sty_option = None
+    if args.common_sty:
+        common_sty_target = out_dir / args.common_sty.name
+        if common_sty_target.exists() and (
+            common_sty_target.resolve() != args.common_sty.resolve()
+            and common_sty_target.read_bytes() != args.common_sty.read_bytes()
+        ):
+            print(
+                f"Error: {common_sty_target} exists and differs from "
+                f"{args.common_sty}; refusing to overwrite it",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        relative_parent = os.path.relpath(
+            args.common_sty.resolve().parent, out_dir.resolve()
+        )
+        common_sty_option = {
+            ".": "",
+            "..": "one",
+            os.path.join("..", ".."): "two",
+            os.path.join("..", "..", ".."): "three",
+            os.path.join("..", "..", "..", ".."): "four",
+            os.path.join("..", "..", "..", "..", ".."): "five",
+        }.get(relative_parent)
+        if common_sty_option is None:
+            print(
+                "Error: common.sty supports output directories in the same "
+                "directory or one to five levels below its supporting TeX files",
+                file=sys.stderr,
+            )
+            sys.exit(1)
 
     sources = load_sources(sources_dir)
     if not sources:
@@ -237,7 +361,22 @@ def main():
     new_body = convert_body(body, sources, used, unresolved)
 
     bib_name = "references.bib"
-    new_text = set_bibliography(frontmatter, bib_name) + new_body
+    new_frontmatter = set_bibliography(frontmatter, bib_name)
+    if args.common_sty:
+        try:
+            new_frontmatter = add_header_include(
+                new_frontmatter,
+                (
+                    f"\\usepackage{{{args.common_sty.stem}}}"
+                    if common_sty_option
+                    else f"\\def\\import_path{{.}}\n"
+                    f"\\usepackage{{{args.common_sty.stem}}}"
+                ),
+            )
+        except ValueError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            sys.exit(1)
+    new_text = new_frontmatter + new_body
 
     out_md = out_dir / f"{args.draft.stem}.pandoc.md"
     out_md.write_text(new_text, encoding="utf-8")
@@ -267,6 +406,9 @@ def main():
         cmd = ["pandoc", out_md.name, f"--{args.cite_engine}", "-o", out_tex.name]
         if not args.body_only:
             cmd.insert(2, "-s")
+        if common_sty_target and args.common_sty:
+            if not common_sty_target.exists():
+                shutil.copy2(args.common_sty, common_sty_target)
         result = subprocess.run(cmd, cwd=out_dir, capture_output=True, text=True)
         if result.returncode != 0:
             print(f"\n! pandoc failed:\n{result.stderr}", file=sys.stderr)
